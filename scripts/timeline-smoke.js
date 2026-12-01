@@ -1,0 +1,61 @@
+async (page) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
+      return kind === 'webgl2' ? null : getContext.call(this, kind, ...options)
+    }
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('http://127.0.0.1:4173/')
+  const exactButton = name => page.getByRole('button', { name, exact: true })
+  const aside = page.getByRole('complementary', { name: '所选年份详情' })
+  const heading = name => aside.getByRole('heading', { name, exact: true }).waitFor({ timeout: 10000 })
+  const topic = name => page.locator('.river-topics').getByRole('button', { name, exact: false })
+  const year = page.getByRole('slider', { name: '选择历史年份' })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+
+  await exactButton('时间长河').click()
+  await heading('李杜相遇')
+  await page.getByText('712—761 年', { exact: true }).waitFor()
+  await page.screenshot({ path: 'output/playwright/poetcloud-timeline.png' })
+  await page.getByTitle('移除王维').click()
+  await page.getByText('712—762 年', { exact: true }).waitFor()
+  await year.press('ArrowLeft')
+  await aside.getByText('本站暂无 743 年的可对照记录。').waitFor()
+  await exactButton('下一条时间记录').click()
+  await heading('李杜相遇')
+  await aside.getByRole('button', { name: /李白与杜甫/ }).click()
+  await page.getByRole('dialog', { name: '关系考据' }).waitFor()
+  await page.keyboard.press('Escape')
+  await topic('密州中秋').click()
+  await heading('密州中秋')
+  await exactButton('《水调歌头》').click()
+  await page.getByRole('dialog').getByRole('heading', { name: '水调歌头' }).waitFor()
+  await exactButton('背景与线索').click()
+  await exactButton('1076 年 · 时间长河').click()
+  await heading('水调歌头')
+
+  await topic('李杜相遇').click()
+  await exactButton('725年 早发白帝城').click()
+  await heading('早发白帝城')
+  await aside.getByText(/系年有异说。/).waitFor()
+  await exactButton('759年 早发白帝城').click()
+  await heading('早发白帝城')
+  await page.getByRole('combobox', { name: '添加对比诗人' }).selectOption('白居易')
+  await page.getByTitle('移除白居易').waitFor()
+  await topic('扬州唱和').click()
+  await heading('扬州席上唱和')
+  await exactButton('805年 江雪').click()
+  await heading('江雪')
+  await aside.getByText(/约 805—815 年。/).waitFor()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await topic('李杜相遇').click()
+  await heading('李杜相遇')
+  await page.screenshot({ path: 'output/playwright/poetcloud-timeline-mobile.png' })
+  if (await page.locator('.chronology').evaluate(el => el.scrollWidth > el.clientWidth)) throw Error('Timeline overflows on mobile')
+  if (errors.length) throw Error(errors.join('\n'))
+  return 'Desktop and mobile timeline, age overlaps, same-year records, cross-links and uncertain work dates passed.'
+}

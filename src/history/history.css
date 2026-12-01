@@ -1,0 +1,53 @@
+.historical-view{--hist-gold:#d7b783;--hist-muted:#9aa9ad;--hist-line:#75898d3d;box-sizing:border-box;width:100%;height:100%;overflow:auto;color:#e0e4e3;background:radial-gradient(ellipse at 40% 40%,#182531a9,transparent 62%),#0b121d;scrollbar-color:#425453 transparent;padding:clamp(18px,3.2vw,56px);font-family:inherit}
+.historical-view *,.historical-view *::before,.historical-view *::after{box-sizing:border-box}
+.historical-header{display:flex;align-items:center;gap:17px;margin:0 auto 27px;max-width:1460px}
+.historical-header>i{display:grid;place-items:center;width:54px;height:54px;border:1px solid #b4956555;border-radius:50%;color:var(--hist-gold);background:#bda06e09}
+.historical-header>i svg{width:26px;height:26px}
+.historical-header h1{margin:0;color:#f1e9db;font-size:clamp(25px,2.6vw,42px);font-weight:550;line-height:1.25;letter-spacing:.07em;font-family:"Songti SC","STSong","SimSun",serif}
+.historical-header p{margin:8px 0 0;font-size:14px;line-height:1.65;color:var(--hist-muted)}
+.hist-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(238px,26%);gap:26px;max-width:1460px;margin:0 auto;align-items:start}
+.hist-chart{min-width:0}
+.historical-view h4{display:flex;align-items:center;gap:5px;font-size:14px;margin:21px 0 10px;color:#d8d4c9;font-weight:550;letter-spacing:.06em}
+.historical-view button,.historical-view select{appearance:auto;background:#16202b;color:#d4dddc;border:1px solid var(--hist-line);border-radius:5px;font:inherit;font-size:13px;line-height:1.4;cursor:pointer;padding:7px 10px}
+.historical-view button:hover,.historical-view select:hover,.historical-view button.is-on{border-color:#ceb37a9e;color:#efd29f;background:#292b2b}
+.historical-view :focus-visible{outline:2px solid #e2bd7d;outline-offset:3px}
+.hist-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 13px}
+.hist-tools button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:6px 9px}
+.hist-tools svg{width:16px;height:16px}
+.hist-tools-note{margin-left:auto;font-size:12px;color:var(--hist-muted)}
+.hist-plot{position:relative;border:1px solid var(--hist-line);border-radius:8px;overflow:hidden;background:radial-gradient(ellipse at 38% 37%,#2934406b,transparent 62%),#0c1520;isolation:isolate}
+.hist-plot svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+.hist-plot text{font-family:"Songti SC","STSong","SimSun",serif;letter-spacing:.02em;paint-order:stroke;stroke:#0d1620;stroke-width:2.4px;stroke-linejoin:round}
+.hist-plot [data-hit],.geo-place{cursor:pointer}
+.timeline-plot{padding:17px 9px 4px;min-height:185px}
+.hist-year{display:flex;align-items:center;gap:15px;margin:16px 0 22px;color:var(--hist-gold)}
+.hist-year strong{font-size:18px;white-space:nowrap;font-family:Georgia,"SimSun",serif;letter-spacing:.04em}
+.hist-year input{width:100%;min-width:65px;height:20px;accent-color:var(--hist-gold);cursor:pointer}
+.hist-compare,.hist-chiprow,.hist-legend{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.hist-compare b{font-size:14px;margin-right:5px;font-weight:550}.hist-compare button{display:inline-flex;align-items:center;gap:6px}
+.hist-compare i,.hist-row i{width:6px;height:6px;border-radius:50%;display:inline-block;flex:none}
+.hist-chiprow button,.hist-compare button,.hist-compare select{font-size:12px;padding:6px 8px}
+.hist-muted,.hist-empty{font-size:13px;line-height:1.8;color:var(--hist-muted);margin:12px 0}
+.hist-muted svg{display:inline;vertical-align:middle;margin-right:4px}.hist-empty{padding:0 13px}
+.hist-evidence{border-left:1px solid var(--hist-line);padding:5px 0 12px 23px;min-width:0}
+.hist-kicker{font-size:12px;letter-spacing:.12em;color:#b5b8af}
+.hist-evidence h3{margin:9px 0 8px;color:#f1e7d5;font:550 clamp(22px,2.2vw,33px)/1.3 "Songti SC","STSong","SimSun",serif;letter-spacing:.06em}
+.hist-date{font-size:13px;color:var(--hist-gold);line-height:1.65}
+.hist-evidence p{font-size:15px;line-height:1.85;color:#c4cdce;margin:13px 0;overflow-wrap:anywhere}
+.hist-source{padding:11px 14px;border-left:2px solid #ad946a8c;background:#d3b98909;margin:17px 0;color:#cfb88e}
+.hist-source strong{font-size:13px;letter-spacing:.05em}
+.hist-source p,.geo-link>span{font-size:12px;line-height:1.65;color:var(--hist-muted);margin:5px 0}
+.hist-source a{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--hist-gold);text-decoration:none;margin-top:5px}
+.historical-view button.hist-row{width:100%;display:flex;align-items:center;gap:7px;text-align:left;background:transparent;border:0;border-bottom:1px solid #8b9c9d25;border-radius:0;color:#d5dfdd;padding:10px 1px}
+.hist-row small{color:#acb7b7;font-size:12px;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hist-row svg{width:14px;height:14px;flex:none;color:#a69d8d}.hist-row svg:last-child{margin-left:auto}.hist-row small+svg:last-child{margin-left:0}
+.hist-legend{margin:13px 0}.historical-view .hist-legend button{display:inline-flex;align-items:center;gap:5px;font-size:12px;border-color:transparent;background:transparent;padding:3px 6px}.hist-legend span{width:18px;border-width:1px 0 0}
+.rel-plot{background:radial-gradient(ellipse at 27% 46%,#51473632,transparent 44%),radial-gradient(ellipse at 68% 59%,#42445931,transparent 42%),#0c1520}
+.hist-plot .rel-node:focus-visible circle,.hist-plot .geo-place:focus-visible circle{stroke:#fff3d6;stroke-width:2}.rel-traveler{pointer-events:none}
+.map-plot{background:radial-gradient(ellipse at 40% 45%,#32423e48,transparent 66%),#101e25}
+.geo-compass{position:absolute;right:17px;top:13px;font-size:13px;line-height:1.1;text-align:center;color:var(--hist-gold);pointer-events:none}
+.geo-role{margin:12px 0}.geo-link{padding:9px 0;border-bottom:1px solid #8b9c9d29}.geo-link>small{color:#b9b099;border:1px solid #978b704f;border-radius:3px;padding:1px 4px;font-size:11px;margin-right:6px}.historical-view .geo-link button{padding:0;border:0;background:transparent;color:#e4d0aa;display:inline-flex;align-items:center;font-size:14px;gap:3px}.geo-link p{font-size:14px;margin:5px 0}
+.geo-trail{animation:hist-route-flow 12s linear infinite}@keyframes hist-route-flow{to{stroke-dashoffset:-110}}
+@media(max-width:900px){.hist-split{grid-template-columns:minmax(0,1fr) minmax(205px,28%);gap:16px}.hist-tools-note{display:none}.hist-evidence{padding-left:15px}}
+@media(max-width:700px){.historical-view{padding:20px 14px 45px}.historical-header{margin-bottom:18px;gap:10px}.historical-header>i{width:41px;height:41px}.historical-header>i svg{width:21px;height:21px}.historical-header p{font-size:12px;margin-top:4px}.hist-split{display:flex;flex-direction:column;gap:17px}.hist-chart,.hist-evidence{width:100%}.hist-evidence{border:0;border-top:1px solid var(--hist-line);padding:16px 2px 6px}.timeline-plot{overflow-x:auto;padding:6px}.timeline-plot svg{min-width:485px}.rel-plot{overflow-x:auto}.rel-plot svg{min-width:450px}.hist-year{margin:10px 0 15px}.hist-tools{gap:5px}.hist-tools select,.hist-tools button{font-size:12px}.hist-tools button{padding:5px 7px}}
+.reduced-motion .geo-trail,.reduce-motion .geo-trail{animation:none}.reduced-motion .rel-traveler,.reduce-motion .rel-traveler{display:none}
+@media(prefers-reduced-motion:reduce){.geo-trail{animation:none}.rel-traveler{display:none}}
