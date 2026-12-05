@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
-import { poems } from '../src/poetry/poems'
-import { poets, relations, historyEvents, places, placeLinks, journeys, dynasties } from '../src/history/history'
+import { statSync } from 'node:fs'
+import { isInSchoolStage, matchesPoemQuery, poems, schoolBooks, searchKey } from '../src/poetry/poems'
+import { poets, relations, historyEvents, places, placeLinks, dynasties } from '../src/history/history'
+import { eventsById, narrativeByEvent, relationEvents, travelRoutes } from '../src/history/paths'
+import { sceneryByPlace } from '../src/history/scenery'
 import { makeQuestion, quizKinds } from '../src/learning/quiz'
 import { sceneFor } from '../src/learning/poemArt'
 import { poemDating } from '../src/poetry/dating'
@@ -14,9 +17,15 @@ function ids<T extends {id:string}>(items:T[]) {
 const poemIds=ids(poems),poetIds=ids(poets),placeIds=ids(places)
 ids(relations)
 ids(historyEvents)
-const books=poems.filter(p=>p.grade>0)
-assert.equal(books.length,112)
-assert.deepEqual(Array.from({length:12},(_,i)=>books.filter(p=>p.grade===Math.floor(i/2)+1&&p.term===(i%2?'下':'上')).length),[6,7,7,7,9,9,10,9,11,11,9,17])
+const primary=poems.filter(p=>isInSchoolStage(p,'primary'))
+const bookIds=ids(schoolBooks)
+const worksIn=(bookId:string)=>poems.filter(p=>p.placements.some(({book})=>book.id===bookId))
+assert.equal(primary.length,112)
+assert.deepEqual(schoolBooks.filter(b=>b.stage==='primary').map(b=>worksIn(b.id).length),[6,7,7,7,9,9,10,9,11,11,9,17])
+assert.deepEqual(schoolBooks.filter(b=>b.stage==='junior').map(b=>worksIn(b.id).length),[12,14,20,14,12,18])
+assert.deepEqual(schoolBooks.filter(b=>b.stage==='senior').map(b=>worksIn(b.id).length),[18,9,8,5,15])
+assert(worksIn('j8a').some(p=>p.id==='饮酒（其五）'))
+assert(worksIn('sra').some(p=>p.id==='赤壁赋'&&matchesPoemQuery(p,searchKey('清风徐来 水波不兴'))))
 for(const p of poems){
   assert(poetIds.has(p.poetId),p.title)
   assert(p.lines.every(Boolean)&&p.lines.length>0&&p.notes.length>0&&p.themes.length>0,p.id)
@@ -24,7 +33,16 @@ for(const p of poems){
   assert(new URL(p.source).protocol==='https:',p.title)
   assert(p.places.every(id=>placeIds.has(id)),p.id)
   assert(p.placeLinks.every(link=>placeIds.has(link.id)),p.id)
-  if(p.grade)assert(p.status.includes('已对核')&&p.source.includes('.pdf'),p.id)
+  const placementIds = new Set<string>()
+  for (const placement of p.placements) {
+    const bookId = placement.book.id
+    assert(bookIds.has(bookId) && !placementIds.has(bookId) && placement.section && placement.status, p.id)
+    placementIds.add(bookId)
+    assert.equal(new URL(placement.source).protocol, 'https:', p.id)
+    if (placement.book.stage === 'primary') {
+      assert(placement.status.includes('已对核') && placement.source.includes('.pdf'), p.id)
+    }
+  }
   if(p.year!==null){const author=poets.find(a=>a.id===p.poetId)!;assert(p.year>=(author.born??-Infinity)&&p.year<=(author.died??Infinity),p.id)}
 }
 for(const p of poets){
@@ -59,11 +77,47 @@ assert(!entriesAt(743).some(e => e.kind === 'event'))
 assert([725, 759].every(year => entriesAt(year).some(e => e.id === '早发白帝城')))
 assert(!entriesAt(744).some(e => e.id === '早发白帝城'), 'Alternative dates do not form an interval')
 assert(entriesAt(810).some(e => e.id === '江雪'), 'An inferred interval has interior years')
-for(const [poet,route] of Object.entries(journeys))assert(poetIds.has(poet)&&route.every(id=>placeIds.has(id)),poet)
+for (const [poet,route] of Object.entries(travelRoutes)) {
+  assert(poetIds.has(poet)&&route.length>1, poet)
+  for (const [index,{place,event}] of route.entries()) {
+    assert(placeIds.has(place)&&event.places.includes(place)&&event.people.includes(poet), poet+' '+place)
+    if (index) assert(route[index-1].event.year<=event.year, poet)
+  }
+}
+for (const [id, related] of Object.entries(relationEvents)) {
+  const relation=relations.find(r=>r.id===id)
+  assert(relation,id)
+  for (const record of related) {
+    const event=eventsById.get(record)
+    assert(event?.people.includes(relation.from)&&event.people.includes(relation.to),id+' '+record)
+  }
+}
+for (const [id,story] of narrativeByEvent) {
+  assert(eventsById.has(id) && story.adjacent.every(record=>record!==id&&eventsById.has(record)),id)
+}
+for (const [place,scene] of Object.entries(sceneryByPlace)) {
+  assert(placeIds.has(place)&&scene.readings?.every(id=>poemIds.has(id))!==false,place)
+  for (const photo of scene.alternate?[scene,scene.alternate]:[scene]) {
+    assert(photo.alt&&photo.photographer&&/^\d{4}-\d{2}-\d{2}$/.test(photo.date),place)
+    assert.equal(new URL(photo.source).protocol,'https:',place)
+    assert.equal(new URL(photo.licenseUrl).protocol,'https:',place)
+    for(const size of ['preview','large']) {
+      const asset=new URL(`../public/scenery/${photo.image}-${size}.webp`,import.meta.url)
+      assert(statSync(asset).size>0,asset.pathname)
+    }
+  }
+}
 for(const link of placeLinks)assert(placeIds.has(link.place)&&poetIds.has(link.poet)&&link.source,link.place)
 for(const era of dynasties)assert(poets.some(p=>p.dynasty===era.name),era.name)
 const illustrated=['静夜思','望庐山瀑布','春晓','江雪','小池','送元二使安西','望洞庭','早发白帝城']
 assert.equal(new Set(illustrated.map(title=>{assert(poemIds.has(title));return sceneFor(title)})).size,8)
-for(const kind of quizKinds)assert(makeQuestion(kind,books),kind)
-console.log(`已校验 ${poems.length} 首诗词、${poets.length} 位诗人或署名、${relations.length} 条关系、${historyEvents.length} 个事件、${places.length} 处地名和 8 类挑战。`)
+for(const kind of quizKinds)assert(makeQuestion(kind,primary),kind)
+for (const stage of ['junior', 'senior'] as const) {
+  const pool = poems.filter(p=>isInSchoolStage(p,stage))
+  for (const kind of ['诗句寻人','诗人寻诗','古诗填空','上下句连线'] as const) {
+    const question = makeQuestion(kind,pool)
+    assert(question && pool.some(p=>p.id===question.poemId), stage+' '+kind)
+  }
+}
+console.log(`已校验 ${poems.length} 篇诗文、${schoolBooks.length} 册教材、${poets.length} 位作者或署名、${relations.length} 条关系、${historyEvents.length} 个事件、${places.length} 处地名和 8 类挑战。`)
 

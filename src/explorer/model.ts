@@ -1,5 +1,6 @@
 import { poets, relations } from '../history/history'
-import { poems } from '../poetry/poems'
+import { matchesCurriculum, poems } from '../poetry/poems'
+import type { CatalogStage } from '../poetry/secondary'
 
 export const eras = [
   { name:'先秦', start:'前221年以前', year:-300, color:'#87c9ad', x:-39, y:20 },
@@ -15,10 +16,10 @@ export const eras = [
 export const worksOf = (id:string) => poems.filter(p=>p.poetId===id)
 export const people = poets
 export const eraColor = (era:string) => eras.find(e=>e.name===era)?.color ?? '#a9b3cb'
-export const gradeName = (n:number) => '〇一二三四五六'[n]+'年级'
 export const lifespan = (p:typeof people[number]) => p.born || p.died ? `${p.born??'？'} — ${p.died??'？'}` : '生卒年待考'
 export const poemThemes = [...new Set(poems.flatMap(p=>p.themes))]
-export const matched = (poet:string,grade:number,theme:string) => (!grade&&!theme)||worksOf(poet).some(p=>(!grade||p.grade===grade)&&(!theme||p.themes.includes(theme)))
+export const matched = (poet:string,grade:number,theme:string,stage:CatalogStage = 'all') =>
+  (stage==='all'&&!grade&&!theme) || worksOf(poet).some(p=>matchesCurriculum(p,stage,grade)&&(!theme||p.themes.includes(theme)))
 export const knownRelations = relations
 export const prioritized = ['李白','杜甫','王维','孟浩然','白居易','苏轼','李清照','陆游','陶渊明','曹操','屈原','李煜','王冕','于谦','郑燮','刘禹锡','柳宗元','杨万里','汪伦','高适','韩愈','王安石']
 const coordinates:Record<string,[number,number,number]> = {
@@ -39,7 +40,7 @@ export const stars = [...people].sort((a,b)=>{
   const pos=coordinates[p.id]??[region.x+Math.cos(a)*r,region.y+Math.sin(a)*r*.68,Math.sin(a*2)*4]
   const works=worksOf(p.id)
   return {id:p.id,name:p.name,dynasty:p.dynasty,pos,works,index,featured:prioritized.includes(p.id),color:region.color,
-    size:1.5+Math.sqrt(works.filter(w=>w.grade>0).length)*.9}
+    size:1.5+Math.sqrt(works.filter(w=>w.placements.length).length)*.9}
 })
 export type Star=typeof stars[number]
 

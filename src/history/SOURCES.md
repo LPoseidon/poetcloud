@@ -19,6 +19,10 @@
 ## 人名、年代与地理
 
 - 时间长河把史事、作品和人物生卒放在同一把时间尺上。史事旁的“相关作品”用于延伸阅读，作品的具体编年由各自的系年条目说明。例如《春日忆李白》可帮助理解李杜交往，洛阳相遇的 744 年是史事的年份。
+- 杜甫行旅采用 759 年秦州、760 年成都、766 年夔州、768 年江陵与岳阳等节点。严武荐杜甫为检校工部员外郎属 764 年入幕经历。地名点位用于连读这段生平。[成都杜甫草堂博物馆秦州专题展](https://www.cddfct.cn/go-a2411.htm)、[杜甫寓居夔州资料](https://www.cqfj.gov.cn/zjfj/fjwl/zmrw/202410/t20241014_13704171.html)、[杜甫年至岳阳资料](https://css.hunan.gov.cn/css/tslm/hxws/wssy/201204/hxwhyj_14/201609/t20160905_3253602.html)、[杜甫仕宦考订](https://www.nopss.gov.cn/n1/2019/1223/c219470-31517748.html)
+- 苏轼的诗案、黄州生活、岭南迁谪与北归按不同史事记录。1076 年《水调歌头》与苏辙的联系来自词序；1083 年与张怀民夜游的地点和时间来自苏轼自记。[故宫博物院苏轼资料](https://www.dpm.org.cn/lemmas/242068.html)、[《记承天寺夜游》](https://zh.wikisource.org/wiki/記承天寺夜遊)、[惠州白鹤峰资料](https://mzj.huizhou.gov.cn/bmfw/qhdm/content/post_5454227.html)、[常州地方志苏东坡资料](https://fzg.changzhou.gov.cn/content/suitable/show?catid=32158&id=33647)
+- 东亚海岸轮廓从 Natural Earth 5.1.2 公版 1:110m 陆地数据裁切，用来定位陆地和海域。路线按史料所载的时代顺序连接已知地点。[陆地底图原始数据](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_land.geojson)、[Natural Earth 使用条款](https://www.naturalearthdata.com/about/terms-of-use/)
+- 地点实景使用 Wikimedia Commons 的现代照片。各幅图片的作者、日期、原文件、许可和缩放记录随地点卡与观景窗口展示，数据集中在 `scenery.ts` 中。实景用于识别地点的今日景观，年代叙述则来自历史资料与诗文。
 - `src/poetry/dating.ts` 记录每首可系年作品的依据。苏轼《水调歌头》的 1076 年来自原作小序，《题西林壁》的 1084 年可对照苏轼的游记和故宫特展材料。[《水调歌头》原文](https://zh.wikisource.org/wiki/水調歌頭_(明月幾時有))、[故宫藏苏轼主题书画特展](https://wwj.beijing.gov.cn/bjww/362679/483700/10871819/index.html)
 - 《江雪》采用永州时期的推定区间。《早发白帝城》把约 725 年和 759 年两个系年说法各放在一个标记上。[香港教育局《中国文言经典名篇赏析（四）》](https://www.edb.gov.hk/attachment/tc/curriculum-development/kla/chi-edu/resources/primary/lang/pdp/20250110_PDF.pdf)
 

@@ -3,7 +3,7 @@ import { BookOpen, Diamond } from 'lucide-react'
 import { displayYear, dynasties, type Poet } from './history'
 import { clamp, entryEnd, entryKey, entryTitle, indexYear, personAt, yearIndex, type ChronologyEntry } from './chronology'
 
-export const trackColors = ['#eec58a', '#91caca', '#a9b8ef', '#c5a3db', '#a7c791', '#e3a3a1']
+export const trackColors = ['#825538', '#3f6f69', '#505e95', '#765180', '#4e692e', '#9b544d']
 const position = (left: number) => ({ left: left + '%' })
 const area = (left: number, right: number) => ({ ...position(left), width: Math.max(.25, right - left) + '%' })
 

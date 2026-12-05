@@ -1,4 +1,4 @@
-import { poems } from "../poetry/poems";
+import { poems, searchKey } from "../poetry/poems";
 import { relations } from "../history/history";
 import { sceneFor } from "./poemArt";
 
@@ -22,24 +22,32 @@ function choices(answer:string,others:string[]) {return shuffled([answer,...shuf
 function couplets(p:Poem) {
   const out:{left:string;right:string}[]=[];
   const parts=p.lines.join("").split(/[。！？；!?;]/).filter(Boolean);
-  for(const line of parts) {const pieces=line.split(/[，,]/).filter(Boolean);if(pieces.length===2&&pieces.every(x=>x.length>=3))out.push({left:pieces[0],right:pieces[1]});}
+  for(const line of parts) {const pieces=line.split(/[，,]/).filter(Boolean);if(pieces.length===2&&pieces.every(x=>x.length>=3&&x.length<=18))out.push({left:pieces[0],right:pieces[1]});}
   if(out.length)return out;
-  const singles=p.lines.flatMap(line=>line.split(/[，。！？；,!?;]/)).filter(x=>x.trim().length>=3);
+  const singles=p.lines.flatMap(line=>line.split(/[，。！？；,!?;]/)).filter(x=>x.trim().length>=3&&x.trim().length<=18);
   for(let i=1;i<singles.length;i+=2)out.push({left:singles[i-1],right:singles[i]});
   return out;
 }
 export function normalizeAnswer(value:string) {return value.replace(/[\p{P}\p{Z}\s]/gu,"").trim();}
+const isVerse = (poem: Poem) => /诗|绝句|律诗|词|楚辞|乐府|歌|曲/.test(poem.genre)
+const excerpts = (poem: Poem) => poem.lines.flatMap(line => line.split(/[。？！；]/u)).map(s=>s.trim()).filter(s=>s.length>=6&&s.length<=34)
 export function makeQuestion(kind:QuizKind,pool:Poem[]):Question|null {
   if(!pool.length)return null;
   let p=pick(pool);
   if(kind==="看画猜诗"){const items=pool.filter(item=>sceneFor(item.title)!=="landscape");if(!items.length)return null;p=pick(items);}
-  if(kind==="古诗填空"||kind==="上下句连线"){const items=pool.filter(item=>couplets(item).length>=(kind==="古诗填空"?1:2));if(!items.length)return null;p=pick(items);}
+  if(kind==="古诗填空"||kind==="上下句连线"){const items=pool.filter(item=>isVerse(item)&&couplets(item).length>=(kind==="古诗填空"?1:2));if(!items.length)return null;p=pick(items);}
   if(kind==="诗中寻地"){const items=pool.filter(item=>item.places.length);if(!items.length)return null;p=pick(items);}
   const base={title:p.title,poemId:p.id,evidence:`《${p.title}》出自${p.poetId}。`};
   if(kind==="诗句寻人"){
-    const line=pick(p.lines);const authorsWithLine=new Set(poems.filter(poem=>poem.lines.includes(line)).map(poem=>poem.poetId));
+    const candidates=pool.filter(poem=>excerpts(poem).length);
+    if(!candidates.length)return null;
+    p=pick(candidates);
+    const line=pick(excerpts(p));
+    const key=searchKey(line);
+    const authorsWithLine=new Set(poems.filter(poem=>searchKey(poem.lines.join("")).includes(key)).map(poem=>poem.poetId));
     const others=poems.map(poem=>poem.poetId).filter(id=>!authorsWithLine.has(id));
-    return {...base,kind:"pick",prompt:`谁写下了“${line.replace(/[。！？；，]$/,"")}”？`,answer:p.poetId,options:choices(p.poetId,others)};
+    return {title:p.title,poemId:p.id,evidence:`这句话见于《${p.title}》，作者或出处为${p.poetId}。`,kind:"pick",
+      prompt:`“${line.replace(/[。！？；，]$/,"")}”见于哪位作者或总集的作品？`,answer:p.poetId,options:choices(p.poetId,others)};
   }
   if(kind==="诗人寻诗"||kind==="看画猜诗"){
     const validTitles=new Set(poems.filter(poem=>kind==="看画猜诗"?sceneFor(poem.title)===sceneFor(p.title):poem.poetId===p.poetId).map(poem=>poem.title));
@@ -60,8 +68,11 @@ export function makeQuestion(kind:QuizKind,pool:Poem[]):Question|null {
     return {...base,kind:"match",prompt:`把《${p.title}》的上句和下句连起来。`,pairs,rights:shuffled(pairs.map(pair=>pair.right)),evidence:p.lines.join("")};
   }
   if(kind==="朝代排序"){
-    const present=eras.includes(p.dynasty)?p.dynasty:"隋唐",others=shuffled(eras.filter(era=>era!==present)).slice(0,2),answer=[present,...others].sort((a,b)=>eras.indexOf(a)-eras.indexOf(b));
-    return {...base,kind:"order",prompt:"依次点选朝代，从最早排到最晚。",answer,options:shuffled(answer),evidence:`${answer.join(" → ")}。《${p.title}》归在${p.dynasty}星云。`};
+    const dated=pool.filter(item=>eras.includes(item.dynasty));
+    if(!dated.length)return null;
+    p=pick(dated);
+    const present=p.dynasty,others=shuffled(eras.filter(era=>era!==present)).slice(0,2),answer=[present,...others].sort((a,b)=>eras.indexOf(a)-eras.indexOf(b));
+    return {title:p.title,poemId:p.id,kind:"order",prompt:"依次点选朝代，从最早排到最晚。",answer,options:shuffled(answer),evidence:`${answer.join(" → ")}。《${p.title}》归在${p.dynasty}星云。`};
   }
   const poetSet=new Set(pool.map(poem=>poem.poetId));
   const available=shuffled(relations.filter(rel=>poetSet.has(rel.from)||poetSet.has(rel.to)));

@@ -1,75 +1,245 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, MapPin, Route, ZoomIn, ZoomOut } from 'lucide-react'
-import { journeys, places, placeLinks } from './history'
-import { poems } from '../poetry/poems'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUp, BookOpen, CalendarDays, ChevronLeft, ChevronRight, Expand, LocateFixed, MapPin, MountainSnow, Pause, Play, Search, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { matchesPoemQuery, poems, searchKey } from '../poetry/poems'
+import { displayYear, historyEvents, places, placeLinks, type HistoryEvent } from './history'
+import type { GeographyRole } from './locations'
+import { travelRoutes } from './paths'
+import { fitPlaces, zoomAt, type MapCamera } from './mapGeometry'
+import MapSurface from './MapSurface'
+import SceneryViewer, { PhotoCredit } from './SceneryViewer'
+import { photoUrl, sceneryByPlace } from './scenery'
 import type { HistoryProps } from './HistoryView'
-type Coord = [number,number]
-const streams:{name:string;points:Coord[]}[]=[
-  {name:'长江',points:[[100.2,26.9],[101.1,27.9],[102.1,26.1],[103.3,26.5],[103.9,28.6],[104.63,28.76],[105.44,28.88],[106.56,29.56],[107.40,29.72],[108.36,30.82],[109.58,31.04],[110.04,31.02],[110.7,30.98],[111.30,30.70],[112.2,30.33],[112.54,29.78],[113.1,29.45],[113.78,29.98],[114.30,30.54],[114.85,30.45],[115.2,30.16],[115.98,29.72],[116.22,29.75],[116.60,30.03],[117.05,30.50],[117.81,30.91],[118.36,31.35],[118.76,32.12],[119.44,32.25],[120.01,31.95],[121.1,31.78],[121.83,31.47]]},
-  {name:'黄河',points:[[98.1,35],[100.50,34.1],[102.08,33.66],[102.1,35.93],[103.83,36.06],[104.70,36.6],[105.60,37.54],[106.40,38.50],[106.80,39.6],[107.4,40.7],[109.90,40.55],[111.1,39.95],[110.7,38.9],[110.50,37.5],[110.42,36.2],[110.30,34.62],[111.19,34.78],[112.44,34.91],[113.65,34.92],[114.31,34.81],[115.11,35.25],[116.05,35.95],[116.99,36.70],[117.6,37.25],[119.18,37.80]]},
-  {name:'汉水',points:[[106.70,33.08],[107.03,33.07],[108.11,32.94],[109.02,32.69],[110.8,32.67],[111.48,32.54],[112.14,32.06],[112.39,31.70],[112.65,30.81],[113.48,30.45],[114.27,30.57]]},
-  {name:'湘江',points:[[110.80,25.61],[111.62,26.44],[112.57,26.90],[112.96,27.84],[112.95,28.18],[112.96,28.82],[112.88,29.34],[113.10,29.45]]},
-  {name:'赣江',points:[[114.92,25.85],[114.98,27.1],[115.13,27.58],[115.79,28.3],[115.91,28.67],[116.10,29.10],[116.22,29.75]]},
-  {name:'运河',points:[[116.46,39.9],[117.18,39.12],[116.33,37.45],[115.99,36.46],[116.58,35.43],[117.22,34.27],[118.56,34.12],[119.02,33.61],[119.42,32.39],[119.44,32.25],[119.97,31.78],[120.61,31.31],[120.76,30.77],[120.16,30.25]]},
-]
-const ridges:{name:string;pos:Coord;rotation:number}[]=[
-  {name:'秦 岭',pos:[108.2,33.73],rotation:4},{name:'大 巴 山',pos:[107.50,31.92],rotation:17},{name:'巫 山',pos:[110.20,31.68],rotation:-35},
-  {name:'南 岭',pos:[112.9,25.23],rotation:2},{name:'武 夷 山',pos:[117.65,27.61],rotation:-40},{name:'太 行 山',pos:[113.3,37.05],rotation:-45},
-]
-const priority=['长安','洛阳','黄鹤楼','庐山','洞庭湖','扬州','杭州','三峡','泰山']
-export default function Geography({poetId,onPoet,onPoem,initialPlace}:HistoryProps) {
-  const resolve=(id:string|undefined)=>places.find(p=>id?.includes(p.id))?.id??'黄鹤楼'
-  const [id,setId]=useState(()=>resolve(initialPlace)),[route,setRoute]=useState(journeys[poetId]?poetId:'')
-  const [filter,setFilter]=useState('全部'),[zoom,setZoom]=useState(1)
-  useEffect(()=>{if(initialPlace)setId(resolve(initialPlace))},[initialPlace])
-  const place=places.find(p=>p.id===id)!
-  const px=(ll:Coord):Coord=>[(ll[0]-102.1)*32.4+16,(37.5-ll[1])*40.4+24]
-  const coord=(name:string):Coord=>{const p=places.find(p=>p.id===name)!;return px([p.lng,p.lat])}
-  const selected=coord(id)
-  const extent=useMemo(()=>{
-    const western=id==='阳关'
-    const width=(western?990:704)/zoom, height=width*.61
-    const minX=western?-270:0
-    const left=Math.max(minX,Math.min(711-width,selected[0]-width/2))
-    const top=Math.max(-105,Math.min(506-height,selected[1]-height/2))
-    return {left,top,width,height}
-  },[id,zoom,selected[0],selected[1]])
-  const inBounds=(pt:Coord)=>pt[0]>extent.left+10&&pt[0]<extent.left+extent.width-10&&pt[1]>extent.top+10&&pt[1]<extent.top+extent.height-10
-  const d=(points:Coord[])=>points.map((p,i)=>(i?'L':'M')+p.map(v=>v.toFixed(2)).join(' ')).join(' ')
-  const links=placeLinks.filter(l=>l.place===id &&(filter==='全部'||l.role===filter))
-  const relatedPoems=poems.filter(p=>links.some(l=>l.title&&p.title.includes(l.title)&&p.poetId===l.poet))
-  const routePoints=journeys[route]??[]
-  const sortedPlaces=[...places].sort((a,b)=>Number(b.id===id)*100-Number(a.id===id)*100+Number(priority.includes(b.id))-Number(priority.includes(a.id)))
-  const labelRects:number[][]=[]
-  const visible=sortedPlaces.filter(p=>inBounds(coord(p.id))).map(p=>{
-    const [x,y]=coord(p.id),w=p.name.length*12+5
-    const candidates=[[x+7,y-6],[x-w-7,y-6],[x+7,y+15],[x-w-7,y+15],[x+4,y-17]]
-    const label=candidates.find(([tx,ty])=>tx>extent.left&&tx+w<extent.left+extent.width&&ty>extent.top+12&&ty<extent.top+extent.height&&!labelRects.some(([l,t,r,b])=>tx<r&&tx+w>l&&ty-12<b&&ty>t))
-    if(label)labelRects.push([label[0],label[1]-12,label[0]+w,label[1]+3])
-    return {p,x,y,label}
-  })
-  return <div className="hist-split"><section className="hist-chart"><div className="hist-tools">
-    <select aria-label="选择古代地名" value={id} onChange={e=>{setId(e.target.value);setFilter('全部')}}>{places.map(p=><option key={p.id}>{p.name}</option>)}</select>
-    <select aria-label="查看诗人行旅" value={route} onChange={e=>{setRoute(e.target.value);if(journeys[e.target.value]){setId(journeys[e.target.value][0]);setFilter('全部')}}}><option value="">全部足迹</option>{Object.keys(journeys).map(r=><option key={r} value={r}>{r}行旅</option>)}</select>
-    <button aria-label="放大地图" onClick={()=>setZoom(z=>Math.min(2.8,z+.4))}><ZoomIn/></button><button aria-label="缩小地图" onClick={()=>setZoom(z=>Math.max(1,z-.4))}><ZoomOut/></button>
-    </div><div className="hist-plot map-plot"><svg viewBox={`${extent.left} ${extent.top} ${extent.width} ${extent.height}`} role="img" aria-label="中国古诗山水地点图">
-    <defs><pattern id="geogrid" width="64.8" height="80.8" patternUnits="userSpaceOnUse" x={px([102,38])[0]} y={px([102,38])[1]}><path d="M0 80.8V0H64.8" stroke="#889b99" strokeWidth=".65" opacity=".23" fill="none"/></pattern><radialGradient id="terrain-glow"><stop stopColor="#779082" stopOpacity=".15"/><stop offset="1" stopColor="#6f7e76" stopOpacity="0"/></radialGradient></defs>
-    <rect x="-290" y="-250" width="1100" height="905" fill="url(#geogrid)"/>
-    {ridges.map(({name,pos,rotation})=>{const [x,y]=px(pos);return <g key={name} transform={`translate(${x} ${y}) rotate(${rotation})`}><ellipse rx="84" ry="26" fill="url(#terrain-glow)"/>{[1,2,3].map((n)=><path key={n} d={`M-65 ${9-n*3}q18 -8 32 -3t26 -4t22 -1t36 -9`} fill="none" stroke="#859b83" opacity=".26" strokeWidth=".8"/>)}<text y="12" fill="#a2b2a0" fontSize="9" textAnchor="middle">{name}</text></g>})}
-    {streams.map(s=><path key={s.name} d={d(s.points.map(px))} fill="none" stroke={s.name==='运河'?'#998e76':'#6d9eaa'} opacity={s.name==='长江'?.85:.57} strokeWidth={s.name==='长江'?2.1:1.15} strokeDasharray={s.name==='运河'?'2 3':undefined}/>)}
-    {([['长 江',105.4,29.31],['黄 河',111.5,35.2],['汉 水',110,33.21],['湘 江',111.8,27.4]] as const).map(([s,lng,lat])=>{const [x,y]=px([lng,lat]);return <text key={s} x={x} y={y} fill="#91aeb6" fontSize="9">{s}</text>})}
-    {!!routePoints.length&&<path className="geo-trail" d={d(routePoints.map(coord))} stroke="#edc389" fill="none" strokeWidth="1.7" strokeDasharray="6 5"/>}
-    {visible.map(({p,x,y,label})=><g key={p.id} role="button" aria-label={p.name} tabIndex={0} onClick={()=>{setId(p.id);setFilter('全部')}} onKeyDown={e=>{if(e.key==='Enter'){setId(p.id);setFilter('全部')}}} className="geo-place" opacity={!route||routePoints.includes(p.id)||p.id===id?1:.65}>
-      <title>{p.name} · {p.modern}</title><circle cx={x} cy={y} r="8" fill="transparent"/>{p.id===id&&<><circle cx={x} cy={y} r="11" fill="none" stroke="#d9ae77" strokeDasharray="7 3"/><circle cx={x} cy={y} r="7" fill="#e9bf81" fillOpacity=".19"/></>}
-      <circle cx={x} cy={y} r={p.id===id||routePoints.includes(p.id)?3.5:2.5} fill={p.id===id||routePoints.includes(p.id)?'#f1c68e':'#bac7bb'}/>
-      {label&&<text x={label[0]} y={label[1]} fontSize={p.id===id?13:11} fill={p.id===id?'#ffdba4':'#d1d8d3'}>{p.name}</text>}</g>)}
-    </svg><span className="geo-compass">N<br/>↑</span></div>
-    <p className="hist-muted"><MapPin size={14}/>地点为古今对照的近似坐标。河流和山脉作区域示意。</p>
-    {!!routePoints.length&&<><h4><Route size={16}/> {route}行旅</h4><div className="hist-chiprow">{routePoints.map((p,i)=><button key={p} className={id===p?'is-on':''} onClick={()=>{setId(p);setFilter('全部')}}>{i+1} · {p}</button>)}</div><p className="hist-muted">虚线按生平先后连接有记录的节点，实际途经道路未详。</p></>}
-    </section><aside className="hist-evidence"><span className="hist-kicker">古今地名对照</span><h3>{place.name}</h3><div className="hist-date">{place.modern}</div><p>{place.context}</p>
-      <div className="hist-chiprow geo-role">{['全部','到访','描写','写作','提及'].map(f=><button key={f} className={filter===f?'is-on':''} onClick={()=>setFilter(f)}>{f}</button>)}</div>
-      {links.map((l,i)=><div key={i} className="geo-link"><small>{l.role}</small><button onClick={()=>onPoet(l.poet)}>{l.poet}<ChevronRight size={14}/></button><p>{l.note}</p><span>{l.source}</span></div>)}
-      {!links.length&&<p className="hist-muted">本站尚未收录此处的{filter}证据。</p>}
-      {relatedPoems.map(p=><button className="hist-row" key={p.id} onClick={()=>onPoem(p.id)}>读《{p.title}》<ChevronRight/></button>)}
-    </aside></div>
+
+export interface MapVisit {
+  place: string
+  route: string
+  event: string
+  camera: MapCamera
+}
+
+const defaultRoute='杜甫', allPlaces=places.map(p=>p.id)
+const featuredViews=['岳阳楼','三峡','黄州']
+const placeRoles=['全部','到访','写作','描写','提及'] as const
+const placesById=new Map(places.map(place=>[place.id,place]))
+const poemsById=new Map(poems.map(poem=>[poem.id,poem]))
+const placeNames:Record<string,string>={浔阳江:'江州',密州:'密州 诸城',杭州:'杭州 钱塘 临安 西湖 苏堤',三峡:'三峡 瞿塘峡 夔门 巫峡 西陵峡',白帝城:'白帝城 白帝庙',黄州:'黄州 黄冈 东坡赤壁 承天寺',长安:'长安 西安',岳阳楼:'岳阳楼 岳阳 洞庭湖'}
+const recordsByPlace = new Map(places.map(place=>[place.id,
+  historyEvents.filter(e=>e.places.includes(place.id)).sort((a,b)=>a.year-b.year),
+]))
+
+function sceneTitle(id:string){return id==='浔阳江'?'江州 · 浔阳江':id}
+function eventLabel(event:HistoryEvent){return (event.approx?'约 ':'')+displayYear(event.year)+' 年'}
+
+export default function Geography({onPoet,onPoem,onEvent,initialPlace,initialRoute,initialMapEvent,mapVisit,saveMapVisit,mapCovered,motion=true}:HistoryProps) {
+  const firstRoute=initialPlace?(initialRoute&&travelRoutes[initialRoute]?initialRoute:''):defaultRoute
+  const firstPlace=placesById.has(initialPlace??'')?initialPlace!:travelRoutes[firstRoute]?.[0].place??'黄鹤楼'
+  const [route,setRoute]=useState(mapVisit?.route??firstRoute)
+  const [id,setId]=useState(mapVisit?.place??firstPlace)
+  const [eventId,setEventId]=useState(mapVisit?.event??initialMapEvent??'')
+  const [ratio,setRatio]=useState(()=>innerWidth<=720?1.04:1.65)
+  const [camera,setCamera]=useState(()=>mapVisit?.camera??fitPlaces((firstRoute?travelRoutes[firstRoute].map(s=>s.place):[firstPlace]).concat(firstPlace),ratio,firstRoute?465:650))
+  const [playing,setPlaying]=useState(false)
+  const [viewer,setViewer]=useState(false)
+  const [query,setQuery]=useState('')
+  const [searchOpen,setSearchOpen]=useState(false)
+  const [role,setRole]=useState<GeographyRole|'全部'>('全部')
+  const chartRef=useRef<HTMLElement>(null), detailsRef=useRef<HTMLElement>(null), itineraryRef=useRef<HTMLOListElement>(null)
+  const stops=travelRoutes[route]??[]
+  const station=stops.findIndex(stop=>stop.place===id)
+  const nextStop=stops[station+1]
+  const place=placesById.get(id)!
+  const photo=sceneryByPlace[id]
+  const records=recordsByPlace.get(id)??[]
+  const primaryEvent=stops[station]?.event
+  const activeEvent=records.find(event=>event.id===eventId)??primaryEvent??records[0]
+  const placeEvidence=placeLinks.filter(link=>link.place===id)
+  const links=placeEvidence.filter(link=>role==='全部'||link.role===role)
+  const linkedPoems=poems.filter(poem=>poem.placeLinks.some(link=>link.id===id))
+  const readingIds=[...new Set([...(activeEvent?.titles??[]),...(photo?.readings??[]),...linkedPoems.map(poem=>poem.id)])]
+  const readings=readingIds.flatMap(work=>poemsById.get(work)??[]).filter(poem=>
+    role==='全部'||poem.placeLinks.some(link=>link.id===id&&link.role===role))
+  const key=searchKey(query)
+  const placeResults=key?places.filter(p=>searchKey(p.name+p.modern+(placeNames[p.id]??'')+(sceneryByPlace[p.id]?.caption??'')).includes(key)).slice(0,6):[]
+  const poemResults=key?poems.filter(poem=>poem.places.length&&matchesPoemQuery(poem,key)).slice(0,5):[]
+
+  useEffect(()=>{saveMapVisit?.({place:id,route,event:eventId,camera})},[id,route,eventId,camera,saveMapVisit])
+  useEffect(()=>{if(mapCovered)setPlaying(false)},[mapCovered])
+  useEffect(()=>{
+    if(!playing||!nextStop||mapCovered)return
+    const timer=window.setTimeout(()=>{
+      setId(nextStop.place)
+      setEventId(nextStop.event.id)
+      setRole('全部')
+      setCamera(fitPlaces([nextStop.place],ratio,540))
+      if(station+1===stops.length-1)setPlaying(false)
+    },6500)
+    return ()=>window.clearTimeout(timer)
+  },[playing,nextStop,ratio,station,stops.length,mapCovered])
+  useEffect(()=>{
+    const strip=itineraryRef.current, item=strip?.querySelector('[aria-current="step"]')
+    if(strip&&item){
+      const box=strip.getBoundingClientRect(), current=item.getBoundingClientRect()
+      if(current.left<box.left||current.right>box.right)strip.scrollBy({left:current.left-box.left-10,behavior:motion?'smooth':'instant'})
+    }
+  },[route,id,motion])
+
+  function showDetails(){
+    if(matchMedia('(max-width: 720px)').matches)requestAnimationFrame(()=>{
+      detailsRef.current?.scrollIntoView({block:'start',behavior:motion?'smooth':'instant'})
+    })
+  }
+  function selectPlace(next:string, recenter=false, event='', reveal=true){
+    setPlaying(false);setId(next);setEventId(event);setRole('全部')
+    if(recenter)setCamera(fitPlaces([next],ratio,540))
+    if(reveal)showDetails()
+  }
+  function selectRoute(next:string, keepPlace=false){
+    setPlaying(false);setRoute(next);setRole('全部')
+    const path=travelRoutes[next]
+    const matching=keepPlace?path?.find(stop=>stop.place===id):undefined
+    const start=matching??path?.[0]
+    if(start){setId(start.place);setEventId(start.event.id)}
+    setCamera(fitPlaces(path?.map(stop=>stop.place)??allPlaces,ratio,465))
+  }
+  function jumpStation(index:number,reveal=false){
+    const stop=stops[index]
+    if(stop)selectPlace(stop.place,true,stop.event.id,reveal)
+  }
+  function submitSearch(next:string){
+    setQuery('');setSearchOpen(false)
+    selectPlace(next,true)
+  }
+  function poemPlace(poem:typeof poems[number]){
+    const role=poem.placeLinks.find(link=>link.role==='写作')??poem.placeLinks.find(link=>link.role==='到访')??poem.placeLinks[0]
+    return role?.id??poem.places[0]
+  }
+  function read(id:string){setPlaying(false);onPoem(id)}
+  function history(id:string){setPlaying(false);onEvent?.(id)}
+  function showImage(){setPlaying(false);setViewer(true)}
+  function startTour(){
+    if(playing){setPlaying(false);return}
+    if(station<0||!nextStop){
+      jumpStation(0)
+    }
+    setPlaying(stops.length>1)
+  }
+  function fitRoute(){
+    const ids=stops.length?stops.map(stop=>stop.place):allPlaces
+    setCamera(fitPlaces(ids,ratio,465))
+  }
+
+  return <div className="historical-view geography-view">
+    <header className="geo-title">
+      <div className="geo-heading">
+        <i aria-hidden="true"><MountainSnow size={23}/></i>
+        <div><h1>山河足迹</h1><p>从诗句出发，看山川与行旅。</p></div>
+      </div>
+      <nav className="geo-showcase" aria-label="实景入口">
+        {featuredViews.map(placeId=>{
+          const scene=sceneryByPlace[placeId]
+          return <button key={placeId} className="geo-feature" aria-label={'在地图看'+scene.caption.split(' · ').at(-1)+'实景'} onClick={()=>selectPlace(placeId,true)}>
+            <img src={photoUrl(scene,'preview')} alt="" decoding="async"/>
+            <span>{placeId==='黄州'?'东坡赤壁':placeId}<ChevronRight size={13}/></span>
+          </button>
+        })}
+      </nav>
+    </header>
+    <div className="geo-stage">
+      <section className="geo-chart" ref={chartRef} aria-label="地图与行旅">
+        <div className="geo-toolbar">
+          <label className="geo-route-select"><span>行旅</span><select aria-label="查看诗人行旅" value={route} onChange={e=>selectRoute(e.target.value)}>
+            <option value="">自由探索</option>
+            {Object.keys(travelRoutes).map(name=><option key={name} value={name}>{name}行旅</option>)}
+          </select></label>
+          <div className="geo-search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setSearchOpen(false)}}>
+            <Search size={16} aria-hidden="true"/>
+            <input aria-label="搜索地图地点或诗句" placeholder="搜古今地名、篇名、诗句" value={query}
+              onChange={e=>{setQuery(e.target.value);setSearchOpen(true)}} onFocus={()=>setSearchOpen(true)}
+              onKeyDown={e=>{
+                if(e.key==='Escape')setSearchOpen(false)
+                if(e.key==='Enter'){
+                  const first=placeResults[0]?.id??(poemResults[0]?poemPlace(poemResults[0]):'')
+                  if(first)submitSearch(first)
+                }
+              }}/>
+            {query&&<button aria-label="清除地图搜索" onClick={()=>setQuery('')}><X size={15}/></button>}
+            {searchOpen&&key&&<div className="geo-search-results" aria-label="地图搜索结果">
+              {placeResults.map(result=><button key={result.id} onClick={()=>submitSearch(result.id)}><MapPin size={15}/><b>{sceneTitle(result.id)}</b><small>{result.modern}</small></button>)}
+              {poemResults.map(poem=><button key={poem.id} onClick={()=>submitSearch(poemPlace(poem))}><BookOpen size={15}/><b>{poem.title}</b><small>{poemPlace(poem)}</small></button>)}
+              {!placeResults.length&&!poemResults.length&&<p>没有找到可定位的地点或诗文。</p>}
+            </div>}
+          </div>
+          <div className="geo-camera-tools">
+            <button aria-label="放大地图" title="放大地图" onClick={()=>setCamera(c=>zoomAt(c,.75))}><ZoomIn size={17}/></button>
+            <button aria-label="缩小地图" title="缩小地图" onClick={()=>setCamera(c=>zoomAt(c,1.33))}><ZoomOut size={17}/></button>
+            <button onClick={fitRoute}><LocateFixed size={16}/>{route?'查看全程':'查看全图'}</button>
+          </div>
+        </div>
+        <MapSurface camera={camera} selected={id} onPlace={next=>selectPlace(next)} routePoints={stops.map(stop=>stop.place)}
+          onCamera={setCamera} onRatio={setRatio}/>
+        {stops.length>0&&<section className="geo-itinerary" aria-label={route+'路线站点'}>
+          <div className="geo-tour-controls">
+            {station>=0&&<span aria-live="polite">第 {station+1} / {stops.length} 站</span>}
+            <button disabled={station<=0} aria-label="上一站" onClick={()=>jumpStation(station-1)}><ChevronLeft size={17}/></button>
+            <button onClick={startTour} aria-pressed={playing}>{playing?<Pause size={14}/>:<Play size={14}/>} {playing?'暂停导览':'播放导览'}</button>
+            <button disabled={!nextStop} aria-label="下一站" onClick={()=>jumpStation(station+1)}><ChevronRight size={17}/></button>
+          </div>
+          <ol ref={itineraryRef}>{stops.map(({place,event},i)=><li key={event.id+place}>
+            <button className={id===place?'is-on':''} aria-current={id===place?'step':undefined} onClick={()=>jumpStation(i,true)}>
+              <i>{i+1}</i><span><b>{place==='浔阳江'?'江州':place}</b><small>{eventLabel(event)}</small></span>
+            </button>
+          </li>)}</ol>
+          <p className="hist-muted">虚线按生平先后连接有记录的节点，实际途经道路未详。</p>
+        </section>}
+      </section>
+      <aside className="hist-evidence geo-card" ref={detailsRef} aria-label="地点详情">
+        {photo&&<figure className="scenery-preview">
+          <button className="scenery-image" aria-label={'查看'+photo.caption+'大图'} onClick={showImage}>
+            <img src={photoUrl(photo,'preview')} alt={photo.alt} decoding="async"/>
+            <span><Expand size={14}/>查看大图</span>
+          </button>
+          <figcaption><PhotoCredit photo={photo}/></figcaption>
+        </figure>}
+        <div className="geo-card-body">
+        <div className="geo-card-head"><div><h2>{sceneTitle(id)}</h2><p><MapPin size={13}/>{place.modern}</p></div>
+          <button className="geo-return" onClick={()=>chartRef.current?.scrollIntoView({block:'start',behavior:motion?'smooth':'instant'})}><ArrowUp size={14}/>地图</button>
+        </div>
+        {activeEvent?<section className="geo-record" aria-labelledby="geo-event-title">
+          <div className="geo-record-year"><CalendarDays size={14}/>{eventLabel(activeEvent)}</div>
+          <h3 id="geo-event-title">{activeEvent.title}</h3><p>{activeEvent.story}</p>
+          <button className="geo-event-link" onClick={()=>history(activeEvent.id)}><CalendarDays size={14}/>在时间长河看{activeEvent.title}<ChevronRight size={14}/></button>
+          {records.length>1&&<details key={id} className="geo-other-events"><summary>此地其他年代 · {records.length-1} 条</summary>
+            {records.filter(record=>record!==activeEvent).map(record=><button key={record.id}
+              onClick={()=>{setPlaying(false);setEventId(record.id)}}><span>{eventLabel(record)}</span>{record.title}</button>)}
+          </details>}
+        </section>:<p className="geo-place-context">{place.context}</p>}
+        {id==='洛阳'&&(route==='李白'||route==='杜甫')&&<button className="geo-crossing" onClick={()=>selectRoute(route==='李白'?'杜甫':'李白',true)}>
+          <MapPin size={15}/>沿{route==='李白'?'杜甫':'李白'}的路线继续<ChevronRight size={15}/>
+        </button>}
+        {readings.length>0&&<section className="geo-readings" aria-labelledby="geo-readings-title">
+          <h4 id="geo-readings-title">{id==='岳阳楼'?'同地读诗文':'相关诗文'}</h4>
+          {readings.map(poem=>{
+            const role=poem.placeLinks.find(link=>link.id===id)?.role
+            return <button key={poem.id} className="hist-row" onClick={()=>read(poem.id)}>
+              <BookOpen size={15}/><span>{poem.title}<small>{poem.poetId}{role?' · '+role:''}</small></span><ChevronRight size={15}/>
+            </button>
+          })}
+        </section>}
+        {(activeEvent||placeEvidence.length>0)&&<details key={id} className="geo-sources">
+          <summary>地名与出处</summary>
+          {activeEvent&&<><p>{place.context}</p><p>{activeEvent.source} {activeEvent.sourceUrl&&<a href={activeEvent.sourceUrl} target="_blank" rel="noreferrer">查看史料</a>}</p></>}
+          {placeEvidence.length>0&&<div className="hist-chiprow geo-role" aria-label="筛选地点证据">
+            {placeRoles.map(option=><button key={option} aria-pressed={option===role} className={option===role?'is-on':''} onClick={()=>setRole(option)}>{option}</button>)}
+          </div>}
+          {links.map((link,i)=><div className="geo-link" key={link.poet+link.role+i}>
+            <small>{link.role}</small><button onClick={()=>{setPlaying(false);onPoet(link.poet)}}>{link.poet}<ChevronRight size={14}/></button>
+            <p>{link.note}</p><span>{link.source}</span>
+          </div>)}
+          {role!=='全部'&&!links.length&&<p>此处暂无相应的地点记录。</p>}
+        </details>}
+        </div>
+      </aside>
+    </div>
+    {viewer&&photo&&<SceneryViewer key={photo.image} photo={photo} onClose={()=>setViewer(false)}/>}
+  </div>
 }

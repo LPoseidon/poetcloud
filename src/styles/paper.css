@@ -1,0 +1,125 @@
+.atlas-app {
+  --paper-ground: #f3efe5;
+  --paper-sheet: #fffdf6;
+  --paper-wash: #f7f3e9;
+  --paper-ink: #273b32;
+  --paper-muted: #5b6c60;
+  --paper-line: #d8d8c8;
+  --paper-pine: #335f50;
+  --paper-pine-wash: #e3ece2;
+  --paper-seal: #8e4735;
+  --paper-seal-wash: #f2e5d8;
+  --paper-shadow: 0 10px 24px #564f3910;
+}
+
+.atlas-app[data-appearance="paper"],
+.atlas-modal:has(.life-doc:not(.legend-doc)) {
+  color-scheme: light;
+  color: var(--paper-ink);
+  --mint: var(--paper-pine);
+  --gold: var(--paper-seal);
+  --muted: var(--paper-muted);
+  --line: var(--paper-line);
+  background: var(--paper-ground);
+}
+
+[data-appearance="paper"] .topbar {
+  background: var(--paper-sheet);
+  box-shadow: 0 2px 10px #58493209;
+}
+[data-appearance="paper"] .brand-mark { color: var(--paper-pine); }
+[data-appearance="paper"] .brand strong { color: var(--paper-ink); }
+[data-appearance="paper"] .brand small { color: var(--paper-seal); }
+[data-appearance="paper"] .main-navigation { border-color: var(--paper-line); }
+[data-appearance="paper"] .main-navigation button,
+[data-appearance="paper"] .icon { color: var(--paper-muted); }
+[data-appearance="paper"] .main-navigation button.active {
+  background: var(--paper-pine-wash);
+  color: var(--paper-pine);
+  box-shadow: inset 0 -2px var(--paper-pine);
+}
+[data-appearance="paper"] .search-trigger,
+[data-appearance="paper"] .search-trigger kbd {
+  background: var(--paper-wash);
+  border-color: var(--paper-line);
+  color: var(--paper-muted);
+}
+[data-appearance="paper"] .main-navigation button:hover,
+[data-appearance="paper"] .top-tools button:hover,
+[data-appearance="paper"] .atlas-modal .icon:hover {
+  background: var(--paper-pine-wash);
+  color: var(--paper-pine);
+}
+[data-appearance="paper"] .alternative-view {
+  background: radial-gradient(ellipse at 12% 0%, var(--paper-sheet), transparent 60%), var(--paper-ground);
+  scrollbar-color: #a6ad96 transparent;
+}
+[data-appearance="paper"] .view-loading { color: var(--paper-pine); }
+[data-appearance="paper"] .footbar {
+  background: var(--paper-sheet);
+  border-color: var(--paper-line);
+}
+[data-appearance="paper"] .footbar,
+[data-appearance="paper"] .footbar button { color: var(--paper-muted); }
+[data-appearance="paper"] .mint-dot { background: var(--paper-pine); box-shadow: none; }
+[data-appearance="paper"] .toast {
+  background: var(--paper-sheet);
+  border-color: var(--paper-line);
+  box-shadow: var(--paper-shadow);
+}
+
+:is([data-appearance="paper"] .atlas-modal, .atlas-modal:has(.life-doc:not(.legend-doc))) {
+  background: var(--paper-sheet);
+  border-color: var(--paper-line);
+  color: var(--paper-ink);
+  box-shadow: 0 22px 75px #282d2640;
+}
+:is([data-appearance="paper"] .atlas-modal, .atlas-modal:has(.life-doc:not(.legend-doc)))::backdrop {
+  background: #252d2959;
+}
+[data-appearance="paper"] .verse-dialog::backdrop { background: #252d2959; }
+:is([data-appearance="paper"] .atlas-modal, .atlas-modal:has(.life-doc:not(.legend-doc))) > header {
+  background: var(--paper-sheet);
+}
+.atlas-modal:has(.life-doc:not(.legend-doc)) .icon { color: var(--paper-muted); }
+.atlas-modal:has(.life-doc:not(.legend-doc)) .icon:hover { background: var(--paper-pine-wash); }
+[data-appearance="paper"] .find-input {
+  background: var(--paper-wash);
+  border-color: #aebcac;
+  color: var(--paper-pine);
+}
+[data-appearance="paper"] .find-input input { color: var(--paper-ink); }
+[data-appearance="paper"] .find-input:focus-within { outline: 2px solid var(--paper-pine); }
+[data-appearance="paper"] .find-list small,
+[data-appearance="paper"] .preferences small { color: var(--paper-muted); }
+[data-appearance="paper"] .find-list button > svg:first-child,
+[data-appearance="paper"] .preferences button > svg:first-child { color: var(--paper-pine); }
+[data-appearance="paper"] .find-list button:hover,
+[data-appearance="paper"] .preferences button:hover { background: var(--paper-wash); }
+[data-appearance="paper"] .switch { background: #6e7870; }
+[data-appearance="paper"] .switch.on { background: var(--paper-pine); }
+[data-appearance="paper"] .switch::before { background: var(--paper-sheet); }
+[data-appearance="paper"] .mini-tabs button,
+:is([data-appearance="paper"] .atlas-modal, .atlas-modal:has(.life-doc:not(.legend-doc))) .doc-links :is(a, button) {
+  background: var(--paper-wash);
+}
+[data-appearance="paper"] .mini-tabs button[aria-pressed=true],
+:is([data-appearance="paper"] .atlas-modal, .atlas-modal:has(.life-doc:not(.legend-doc))) .doc-links :is(a, button):hover {
+  background: var(--paper-pine-wash);
+  color: var(--paper-pine);
+  border-color: #aebcac;
+}
+:is([data-appearance="paper"] .atlas-modal, .atlas-modal:has(.life-doc:not(.legend-doc))) .life-doc h3 { color: var(--paper-ink); }
+:is([data-appearance="paper"] .atlas-modal, .atlas-modal:has(.life-doc:not(.legend-doc))) .life-doc h4 { color: var(--paper-pine); }
+:is([data-appearance="paper"] .atlas-modal, .atlas-modal:has(.life-doc:not(.legend-doc))) .life-doc :is(p, small, .ref-note, .relation-intro i) {
+  color: var(--paper-muted);
+}
+.atlas-modal .life-splash {
+  background: linear-gradient(115deg, var(--paper-seal-wash), var(--paper-wash) 78%);
+  border-color: var(--paper-line);
+}
+.atlas-modal .life-doc .tone-tag {
+  color: var(--paper-seal);
+  background: var(--paper-sheet);
+}
+.atlas-modal .life-doc .life-event { border-color: var(--paper-line); }

@@ -7,7 +7,6 @@ export { historyEvents, places, placeLinks }
 export const relations = historicalRelations.map(r=>({
   ...r, poemIds:poems.filter(p=>[r.from,r.to].includes(p.poetId)&&r.titles.some(t=>p.title.includes(t))).map(p=>p.id),
 }))
-export { journeys } from './locations'
 export { relationColors } from './relationships'
 export type { HistoryEvent } from './events'
 export type { Relation, RelationType } from './relationships'

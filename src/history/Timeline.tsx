@@ -8,6 +8,7 @@ import {
   initialPeople, knownLifespans, lastYear, personAt, tours, yearIndex, type ChronologyEntry,
 } from './chronology'
 import RiverPlot, { trackColors } from './RiverPlot'
+import { eventsById, narrativeByEvent, relationEvents } from './paths'
 import type { HistoryProps } from './HistoryView'
 import './timeline.css'
 
@@ -22,9 +23,9 @@ function entryDate(entry: ChronologyEntry) {
   return (entry.event.approx ? '约 ' : '') + displayYear(entry.year) + ' 年'
 }
 
-export default function Timeline({ poetId, initialYear, initialPoem, onYear, onPoem, onPoet, onPlace, onRelation }: HistoryProps) {
+export default function Timeline({ poetId, initialYear, initialPoem, initialEvent, onYear, onPoem, onPoet, onPlace, onRelation }: HistoryProps) {
   const first = clamp(initialYear ?? 744, firstYear, lastYear) || 1
-  const launch = entriesAt(first).find(e => e.kind === 'poem' && e.id === initialPoem)
+  const launch = entriesAt(first).find(e => e.kind === 'poem' ? e.id === initialPoem : e.id === initialEvent)
   const launchPoet = launch?.kind === 'poem' ? launch.work.poetId : poetId
   const firstTour = tours.find(tour => historyEvents.some(ev => ev.id === tour.eventId && ev.year === first))
   const [year, setYear] = useState(first)
@@ -32,7 +33,7 @@ export default function Timeline({ poetId, initialYear, initialPoem, onYear, onP
   const [span, setSpan] = useState(defaultSpan)
   const [playing, setPlaying] = useState(false)
   const [selection, setSelection] = useState(launch ? entryKey(launch) : '')
-  const [ids, setIds] = useState(() => initialPeople(first, [...(firstTour?.ids ?? []), launchPoet]))
+  const [ids, setIds] = useState(() => initialPeople(first, [...(launch?.kind==='event'?launch.event.people:firstTour?.ids??[]), launchPoet]))
   const [listExpanded, setListExpanded] = useState(false)
 
   const from = clamp(Math.round(center - span / 2), minIndex, maxIndex - span)
@@ -48,9 +49,8 @@ export default function Timeline({ poetId, initialYear, initialPoem, onYear, onP
   const work = active?.kind === 'poem' ? active.work : undefined
   const relatedWorks = event ? poems.filter(p => event.titles.includes(p.id)) : []
   const relatedPeople = event?.people ?? (work ? [work.poetId] : [])
-  const connections = relations.filter(r => r.year === year && (
-    relatedPeople.includes(r.from) || relatedPeople.includes(r.to) || ids.includes(r.from) || ids.includes(r.to)
-  ))
+  const connections = event ? relations.filter(r => relationEvents[r.id]?.includes(event.id)) : []
+  const narrative = event && narrativeByEvent.get(event.id)
 
   const people = ids.flatMap(id => poets.find(p => p.id === id) ?? [])
   const lifetimeKnown = people.every(p => p.born !== null && p.died !== null)
@@ -89,6 +89,13 @@ export default function Timeline({ poetId, initialYear, initialPoem, onYear, onP
     const firstVisibleYear = Math.max(entry.year, indexYear(from))
     const anchor = entryEnd(entry) > entry.year ? clamp(year, firstVisibleYear, entryEnd(entry)) : entry.year
     seek(anchor, { recenter, key: entryKey(entry) })
+  }
+
+  function followStory(id: string) {
+    const entry = entries.find(e => e.kind === 'event' && e.id === id)
+    if (entry?.kind !== 'event') return
+    setIds(initialPeople(entry.year, entry.event.people))
+    pick(entry, true)
   }
   function zoom(factor: number) {
     setSpan(value => clamp(Math.round(value * factor), 25, maxSpan))
@@ -197,11 +204,16 @@ export default function Timeline({ poetId, initialYear, initialPoem, onYear, onP
           <span className="river-story-type">{event ? '历史纪事' : work ? '诗作系年' : '年代背景'}{event?.approx ? ' · 约年' : ''}</span>
           <h2>{active ? entryTitle(active) : era.name}</h2>
           {event?.places.length ? <div className="river-place-links">{event.places.map(place =>
-            <button key={place} disabled={!onPlace} onClick={() => onPlace?.(place)}><MapPin size={13} />{place}</button>)}</div> : null}
+            <button key={place} disabled={!onPlace} onClick={() => {setPlaying(false);onPlace?.(place,event.people[0],event.id)}}><MapPin size={13} />{place}</button>)}</div> : null}
           <p>{event?.story ?? work?.background ?? era.note}</p>
           {work && <p className="river-dating">{datingLabel(work.dating)}{work.dating.kind !== 'year' && '。' + work.dating.note}</p>}
           {!active && <p className="river-muted">本站暂无 {displayYear(year)} 年的可对照记录。</p>}
         </section>
+        {narrative && <section className="river-evidence-section river-narrative"><h3>历史脉络</h3><p>{narrative.title}</p>
+          {narrative.adjacent.map(id => { const next = eventsById.get(id)!; return <button className="river-detail-row" key={id} onClick={() => followStory(id)}>
+            <Clock3 size={15}/><span>{next.title}<small>{next.approx?'约 ':''}{displayYear(next.year)} 年</small></span><ChevronRight size={15}/>
+          </button> })}
+        </section>}
         {active && <section className="river-citation"><h3>资料依据</h3><p>{event?.source ?? work?.dating.source}</p>
           {(event?.sourceUrl || work?.dating.url) && <a href={event?.sourceUrl ?? work?.dating.url} target="_blank" rel="noreferrer">查阅资料 <ArrowUpRight size={13} /></a>}
         </section>}
@@ -215,7 +227,7 @@ export default function Timeline({ poetId, initialYear, initialPoem, onYear, onP
             onPoem(p.id)
           }}><BookOpen size={15}/><span>《{p.title}》</span><ChevronRight size={15}/></button>)}</section>}
         {!!relatedPeople.length && <section className="river-evidence-section"><h3>相关人物</h3><div className="river-personages">
-          {relatedPeople.map(id => <button key={id} onClick={() => onPoet(id)}>{id}<small>{personAt(poets.find(p => p.id === id)!, year)}</small></button>)}
+          {relatedPeople.map(id => <button key={id} title={id+'的生平'} onClick={() => {setPlaying(false);onPoet(id)}}>{id}<small>{personAt(poets.find(p => p.id === id)!, year)}</small></button>)}
         </div></section>}
         {!!connections.length && <section className="river-evidence-section"><h3>交往记录</h3>
           {connections.map(r => <button className="river-detail-row" key={r.id} onClick={() => { setPlaying(false); onRelation?.(r.id) }} disabled={!onRelation}>

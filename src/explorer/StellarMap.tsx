@@ -25,7 +25,7 @@ function createDust() {
   }
   for (let i=0;i<2300;i++) add((rng()-.5)*290,(rng()-.5)*195,(rng()-.5)*110,palette[i%4],.22+rng()*.7,.6+rng()*1.4)
   for (const e of eras) {
-    const weight=Math.max(30,stars.filter(s=>s.dynasty===e.name).length*95)
+    const weight=Math.max(30,Math.min(4000,stars.filter(s=>s.dynasty===e.name).length*95))
     for(let i=0;i<weight;i++){
       const radius=Math.pow(rng(),.56)* (e.name==='隋唐'?29:12)
       const angle=radius*.105+(i%3)*tau/3+(rng()-.5)*1.48
